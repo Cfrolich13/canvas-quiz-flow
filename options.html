@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <title>Canvas Quiz Flow options</title>
   <style>
-    body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; min-width: 320px; }
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; min-width: 340px; }
     label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
-    .hint { color: #666; font-size: 13px; margin: 4px 0 0 24px; }
-    #saved { color: #2e7d32; font-size: 13px; margin-top: 8px; min-height: 1.5em; }
+    .hint { color: #666; font-size: 13px; margin: 4px 0 16px 24px; }
+    #saved { color: #2e7d32; font-size: 13px; min-height: 1.5em; }
   </style>
 </head>
 <body>
@@ -16,6 +16,13 @@
     <span>Swap J and K (J = previous, K = next)</span>
   </label>
   <p class="hint">Off: J = next, K = previous, as in Gmail and vim. Enter is always next.</p>
+
+  <label>
+    <input type="checkbox" id="submitShortcut">
+    <span>Submit with <span class="submit-keys">⌘Enter</span></span>
+  </label>
+  <p class="hint">Last question only, with every question answered and the question list open. Press it twice within 3 seconds.</p>
+
   <div id="saved" role="status"></div>
   <script src="options.js"></script>
 </body>

@@ -9,9 +9,12 @@ Keyboard shortcuts for Canvas **New Quizzes** (one question at a time), so you c
 | `Enter` / `J` | Next question |
 | `K` | Previous question |
 | `U` | Jump to the next unanswered question (question list must be open) |
+| `⌘Enter` (Mac) / `Ctrl+Enter`, twice | Submit, on the last question with everything answered. Off by default (see below) |
 
-- **Swapping J and K:** if `J` = next feels backwards, right-click the extension's icon → **Options** (or **Details → Extension options** in `chrome://extensions`) and check **Swap J and K**. Open quiz tabs pick up the change right away.
-- The keys **never submit**. On the last question, Next turns into Submit, and the extension won't press it. You click Submit yourself.
+- **Options:** right-click the extension's icon → **Options** (or **Details → Extension options** in `chrome://extensions`). Open quiz tabs pick up changes right away.
+  - **Swap J and K**, if `J` = next feels backwards.
+  - **Submit with ⌘Enter.** Works only on the last question, only when every question is answered, and only while the question list (sidebar) is open, since that's where it reads which questions are unanswered. The first press asks for confirmation, and a second press within 3 seconds submits. Any other key cancels. If anything is unanswered, it tells you how many and won't submit; press `U` to jump to one.
+- No other key ever submits. On the last question, Next turns into Submit; `Enter`, `J`, `K` and `Shift`+number won't press it.
 - Shortcuts turn off while you're typing in a text box, and don't fire alongside Cmd/Ctrl/Alt.
 
 ## Install

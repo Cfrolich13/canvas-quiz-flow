@@ -5,6 +5,8 @@
 //   Enter / J      next question (never presses Submit)
 //   K              previous question
 //                  (J and K can be swapped on the extension's options page)
+//   Cmd/Ctrl+Enter submit, on the last question only, pressed twice to confirm
+//                  (off unless turned on in the options page)
 //   U              jump to the next unanswered question
 //
 // Selectors use Canvas's data-automation attributes, which are stable test
@@ -78,16 +80,73 @@
     const btn = navButton(SEL.next);
     if (!btn) return;
     if (!isNextNotSubmit(btn)) {
-      toast("Last question: click Submit yourself when you're ready");
+      toast(
+        settings.submitShortcut
+          ? `Last question: press ${SUBMIT_KEYS} to submit`
+          : "Last question: click Submit yourself when you're ready"
+      );
       return;
     }
-    if (btn.disabled || btn.getAttribute("aria-disabled") === "true") return;
+    if (isDisabled(btn)) return;
     btn.click();
+  }
+
+  function isDisabled(btn) {
+    return btn.disabled || btn.getAttribute("aria-disabled") === "true";
+  }
+
+  // --- Submit (opt-in, Cmd/Ctrl+Enter twice) ---------------------------------
+
+  const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  const SUBMIT_KEYS = IS_MAC ? "⌘Enter" : "Ctrl+Enter";
+  const CONFIRM_WINDOW_MS = 3000;
+  let submitArmedUntil = 0;
+
+  function isSubmitButton(btn) {
+    return /submit/i.test((btn.textContent || "").trim());
+  }
+
+  function unansweredCount() {
+    // Only known while the question list (sidebar) is rendered.
+    if (!document.querySelector(SEL.sidebarItem)) return null;
+    return document.querySelectorAll(SEL.unansweredDot).length;
+  }
+
+  function trySubmit() {
+    const btn = navButton(SEL.next);
+    if (!btn || !isSubmitButton(btn)) {
+      submitArmedUntil = 0;
+      toast(`${SUBMIT_KEYS} submits from the last question only`);
+      return;
+    }
+    if (isDisabled(btn)) return;
+
+    // Checked on every press, so answers cleared during the window still count.
+    const n = unansweredCount();
+    if (n === null) {
+      submitArmedUntil = 0;
+      toast(`Open the question list so unanswered questions can be checked before submitting`, CONFIRM_WINDOW_MS);
+      return;
+    }
+    if (n > 0) {
+      submitArmedUntil = 0;
+      toast(`${n} unanswered: press U to jump to one, or click Submit yourself`, CONFIRM_WINDOW_MS);
+      return;
+    }
+
+    if (Date.now() < submitArmedUntil) {
+      submitArmedUntil = 0;
+      btn.click();
+      return;
+    }
+
+    submitArmedUntil = Date.now() + CONFIRM_WINDOW_MS;
+    toast(`All answered. Press ${SUBMIT_KEYS} again to submit`, CONFIRM_WINDOW_MS);
   }
 
   function goPrev() {
     const btn = navButton(SEL.prev);
-    if (!btn || btn.disabled || btn.getAttribute("aria-disabled") === "true") {
+    if (!btn || isDisabled(btn)) {
       toast("Already on the first question");
       return;
     }
@@ -136,7 +195,7 @@
   let toastEl = null;
   let toastTimer = null;
 
-  function toast(message) {
+  function toast(message, duration = 1800) {
     if (!toastEl) {
       toastEl = document.createElement("div");
       toastEl.setAttribute("role", "status");
@@ -162,17 +221,20 @@
     toastEl.textContent = message;
     toastEl.style.opacity = "1";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toastEl.style.opacity = "0"), 1800);
+    toastTimer = setTimeout(() => (toastEl.style.opacity = "0"), duration);
   }
 
   // --- Settings (set on the extension's options page) -----------------------
 
-  const settings = { swapJK: false };
+  const settings = { swapJK: false, submitShortcut: false };
 
   if (typeof chrome !== "undefined" && chrome.storage) {
     chrome.storage.sync.get(settings, (stored) => Object.assign(settings, stored));
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === "sync" && changes.swapJK) settings.swapJK = !!changes.swapJK.newValue;
+      if (area !== "sync") return;
+      for (const key of Object.keys(settings)) {
+        if (changes[key]) settings[key] = !!changes[key].newValue;
+      }
     });
   }
 
@@ -185,8 +247,20 @@
 
   function onKeyDown(e) {
     if (e.defaultPrevented || e.isComposing || e.repeat) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!document.querySelector(SEL.quiz)) return; // not on a quiz-taking page
+
+    const submitCombo = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    if (e.key === "Enter" && submitCombo && !e.altKey && !e.shiftKey) {
+      if (!settings.submitShortcut) return;
+      // Deliberate combo, so it works even from a text box, like sending an email.
+      e.preventDefault();
+      trySubmit();
+      return;
+    }
+    // Any other key (besides holding a modifier) cancels a pending submit.
+    if (!["Meta", "Control", "Shift", "Alt"].includes(e.key)) submitArmedUntil = 0;
+
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (isTypingTarget(e.target)) return;
 
     const digit = digitFromCode(e.code);
